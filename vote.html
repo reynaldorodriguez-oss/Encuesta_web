@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Votación - Sistema de Encuestas</title>
+    
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- Estilos -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Notificación -->
+    <div id="notification" class="notification"></div>
+    
+    <!-- Contenedor Principal -->
+    <div class="container" style="max-width: 800px;">
+        <h1 class="main-title">🗳️ Encuesta de Votación</h1>
+        
+        <div id="votingContainer">
+            <div style="text-align: center; padding: 60px 30px;">
+                <div style="font-size: 64px; margin-bottom: 20px;" class="pulse">⏳</div>
+                <h2 style="color: #667eea; margin-bottom: 10px;">Cargando...</h2>
+                <p style="color: #6b7280;">Por favor espere mientras verificamos su información.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="supabaseClient.js"></script>
+    <script src="vote.js"></script>
+</body>
+</html>

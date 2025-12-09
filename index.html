@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Encuestas - Administración</title>
+    
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Estilos -->
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Estilos adicionales para modales -->
+    <style>
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            animation: slideUp 0.3s ease;
+        }
+        
+        .modal-large {
+            max-width: 700px;
+        }
+        
+        .modal-content h3 {
+            margin: 0 0 20px 0;
+            color: #1f2937;
+        }
+        
+        .link-box {
+            background: #f3f4f6;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            word-break: break-all;
+        }
+        
+        .link-box a {
+            color: #4f46e5;
+            font-size: 14px;
+        }
+        
+        .link-item {
+            margin: 15px 0;
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border-left: 4px solid #4f46e5;
+        }
+        
+        .link-url {
+            display: block;
+            color: #4f46e5;
+            font-size: 13px;
+            word-break: break-all;
+            margin: 8px 0;
+        }
+        
+        .btn-copy {
+            margin-top: 8px;
+            padding: 6px 12px;
+            background: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        
+        .btn-copy:hover {
+            background: #4338ca;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Notificación -->
+    <div id="notification" class="notification"></div>
+
+    <!-- Contenedor Principal -->
+    <div class="container">
+        <h1 class="main-title">📊 Sistema de Encuestas</h1>
+        <p style="text-align: center; color: #6b7280; margin-bottom: 30px;">
+            Panel de Administración con Supabase
+        </p>
+
+        <!-- Pestañas -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="participants">👥 Participantes</button>
+            <button class="tab-btn" data-tab="positions">📝 Preguntas</button>
+            <button class="tab-btn" data-tab="results">📊 Resultados</button>
+        </div>
+
+        <!-- Contenido -->
+        <div id="tabContent">
+            <!-- PARTICIPANTES -->
+            <div id="participants" class="tab-content active">
+                <div class="card">
+                    <h2 class="card-title">Registrar Participante</h2>
+                    <div class="form-grid">
+                        <input type="email" id="participantEmail" placeholder="Correo electrónico *" required>
+                        <input type="text" id="participantNombre" placeholder="Nombre *" required>
+                        <input type="text" id="participantApellido" placeholder="Apellido *" required>
+                        <input type="text" id="participantCampo1" placeholder="Campo 1">
+                        <input type="text" id="participantCampo2" placeholder="Campo 2">
+                        <input type="text" id="participantCampo3" placeholder="Campo 3">
+                    </div>
+                    <button class="btn btn-primary" onclick="handleRegistrarParticipante()">
+                        ➕ Registrar Participante
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Participantes Registrados (<span id="participantCount">0</span>)</h3>
+                        <div>
+                            <button class="btn btn-sm" onclick="cargarParticipantes()" style="background: #6b7280; color: white; margin-right: 10px;">
+                                🔄 Actualizar
+                            </button>
+                            <button class="btn btn-success btn-sm" onclick="handleEnviarATodos()">
+                                ✉️ Generar Enlaces
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Email</th>
+                                    <th>Nombre</th>
+                                    <th>Apellido</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="participantsTableBody">
+                                <tr>
+                                    <td colspan="5" style="text-align: center; padding: 30px; color: #6b7280;">
+                                        Cargando participantes...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PREGUNTAS -->
+            <div id="positions" class="tab-content">
+                <div class="card">
+                    <h2 class="card-title">Crear Pregunta</h2>
+                    <input type="text" id="positionTitulo" placeholder="Título de la pregunta *" class="input-full" required>
+                    <textarea id="positionCandidatos" placeholder="Opciones (separadas por comas) *" rows="3" class="input-full" required></textarea>
+                    <p class="help-text">Ejemplo: Opción A, Opción B, Opción C, No sé, Ninguno</p>
+                    <button class="btn btn-primary" onclick="handleCrearPregunta()">
+                        ➕ Crear Pregunta
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Preguntas Creadas (<span id="positionCount">0</span>)</h3>
+                        <button class="btn btn-sm" onclick="cargarPreguntas()" style="background: #6b7280; color: white;">
+                            🔄 Actualizar
+                        </button>
+                    </div>
+                    <div id="positionsList">
+                        <p style="text-align: center; padding: 30px; color: #6b7280;">
+                            Cargando preguntas...
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RESULTADOS -->
+            <div id="results" class="tab-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Participantes</div>
+                        <div class="stat-value" id="statTotalParticipants">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Votos Emitidos</div>
+                        <div class="stat-value stat-success" id="statTotalVotes">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Tasa de Participación</div>
+                        <div class="stat-value stat-info" id="statParticipationRate">-%</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">📊 Resultados de la Encuesta</h2>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <select id="tipoGrafica" onchange="cambiarTipoGrafica()" class="btn btn-sm" style="background: #6b7280; color: white;">
+                                <option value="barras">📊 Barras</option>
+                                <option value="pastel">🥧 Pastel</option>
+                                <option value="dona">🍩 Dona</option>
+                                <option value="horizontal">📈 Horizontal</option>
+                            </select>
+                            <button class="btn btn-sm" onclick="descargarTodasGraficas()" style="background: #06b6d4; color: white;">
+                                💾 Descargar Gráficas
+                            </button>
+                            <button class="btn btn-sm" onclick="exportarDatos()" style="background: #22c55e; color: white;">
+                                📥 Exportar Datos
+                            </button>
+                            <button class="btn btn-sm" onclick="generarReporte()" style="background: #f59e0b; color: white;">
+                                📄 Generar Reporte
+                            </button>
+                            <button class="btn btn-sm" onclick="cargarResultados()" style="background: #6b7280; color: white;">
+                                🔄 Actualizar
+                            </button>
+                        </div>
+                    </div>
+                    <div id="resultsContent">
+                        <p style="text-align: center; padding: 30px; color: #6b7280;">
+                            Cargando resultados...
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="supabaseClient.js"></script>
+    <script src="charts.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
